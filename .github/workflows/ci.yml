@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Unit tests (firmware logic, tools, dashboard)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Firmware logic (host build of the sketch headers)
+        run: |
+          g++ -std=c++11 -Wall -Wextra -O2 tests/host/test_firmware.cpp -o test_firmware
+          ./test_firmware
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python tools
+        run: python -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Dashboard logic
+        run: node --test tests/*.test.mjs
+
+  firmware:
+    name: Compile sketches (arduino-cli)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Cache Arduino cores
+        uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino15-${{ runner.os }}-avr-esp32-v1
+      - name: Install cores
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr esp32:esp32
+      - name: ATmega328P node (Arduino Uno)
+        run: arduino-cli compile --fqbn arduino:avr:uno --warnings all firmware/atmega328p_node
+      - name: ATmega328P node (Arduino Nano)
+        run: arduino-cli compile --fqbn arduino:avr:nano --warnings all firmware/atmega328p_node
+      - name: ESP32 gateway
+        run: arduino-cli compile --fqbn esp32:esp32:esp32 --warnings all firmware/esp32_gateway

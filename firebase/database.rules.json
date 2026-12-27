@@ -1,0 +1,43 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "patients": {
+      "$patientId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "$patientId.matches(/^[A-Za-z0-9_-]{1,64}$/)",
+        "readings": {
+          ".indexOn": ["server_ts", "device_ts"],
+          "$readingId": {
+            ".validate": "newData.hasChildren(['seq', 'bpm', 'lat', 'lng', 'fix', 'server_ts'])",
+            "seq": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "bpm": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300" },
+            "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+            "lng": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+            "fix": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1)" },
+            "gps_utc": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "status": { ".validate": "newData.isString() && newData.val().length <= 16" },
+            "abnormal": { ".validate": "newData.isBoolean()" },
+            "device_ts": { ".validate": "newData.isNumber()" },
+            "server_ts": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$other": { ".validate": false }
+          }
+        },
+        "latest": {
+          ".validate": "newData.hasChildren(['seq', 'bpm', 'lat', 'lng', 'fix', 'server_ts'])"
+        },
+        "gateway": {
+          "$field": { ".validate": "newData.isNumber()" }
+        },
+        "profile": {
+          "name": { ".validate": "newData.isString() && newData.val().length <= 80" },
+          "age": { ".validate": "newData.isNumber()" },
+          "condition": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

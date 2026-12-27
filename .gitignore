@@ -1,0 +1,17 @@
+# build outputs
+/test_firmware
+/test_firmware.exe
+*.wasm
+build/
+# python / node
+__pycache__/
+*.pyc
+node_modules/
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# local secrets (keep real credentials out of the repo)
+firmware/esp32_gateway/config.local.h
+.firebaserc
